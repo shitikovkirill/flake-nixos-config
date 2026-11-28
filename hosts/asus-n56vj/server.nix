@@ -48,6 +48,14 @@
           bucket: photo-archive-fxrtk0rz
           region: eu-central-1
     '';
+    # Internal-only, same as minio.home/vault.home elsewhere on this
+    # host -- no public DNS for this name, so no ACME cert to validate
+    # against (security.acme isn't configured anywhere on this host).
+    nginx = {
+      enable = true;
+      domain = "photos.home";
+      https = false;
+    };
   };
 
   # Defaults to false upstream, but leaving it off here let every ~60s
