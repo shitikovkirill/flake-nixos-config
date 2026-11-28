@@ -59,10 +59,8 @@
   # specifically because this host's local-folder source can have a
   # large multi-minute backlog; the S3 source doesn't re-list from
   # scratch the same way.
-  systemd.services.photo-archiver.environment.PHOTO_ARCHIVER_STABLE_DOWNLOAD_IDEMPOTENCY =
-    "false";
-  systemd.services.photo-archiver.environment.PHOTO_ARCHIVER_JOB_RETENTION_COMPLETED_DAYS =
-    "60";
+  systemd.services.photo-archiver.environment.PHOTO_ARCHIVER_STABLE_DOWNLOAD_IDEMPOTENCY = "false";
+  systemd.services.photo-archiver.environment.PHOTO_ARCHIVER_JOB_RETENTION_COMPLETED_DAYS = "60";
 
   services.ecsAnywhere = {
     enable = true;
