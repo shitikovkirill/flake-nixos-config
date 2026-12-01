@@ -145,10 +145,12 @@
           ./hosts/rpi4/services.nix
           ./hosts/rpi4/vaultwarden.nix
           ./hosts/rpi4/pg.nix
+          ./hosts/rpi4/minio.nix
 
           sops-nix.nixosModules.sops
           ./secrets/rpi4/backuper.nix
           ./secrets/rpi4/vaultwarden.nix
+          ./secrets/rpi4/minio.nix
 
           ./profiles/micro-dev.nix
           ./profiles/service/syncthing.nix
