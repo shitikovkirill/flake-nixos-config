@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   nixpkgs.config.allowUnfree = true;
 
@@ -6,6 +7,10 @@
     "nix-command"
     "flakes"
   ];
+
+  # Available on every host (desktop + server + rpi4) since this module
+  # is in flake.nix's sharedModules.
+  environment.systemPackages = [ pkgs.gotop ];
 
   imports = [
     ./dev-server-config.nix
