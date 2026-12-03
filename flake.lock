@@ -166,11 +166,11 @@
         "poetry2nix": "poetry2nix"
       },
       "locked": {
-        "lastModified": 1796293842,
-        "narHash": "sha256-/a9WDiAcujj1ocCTDjK8jbQRu/VPvpOks74yvP3+u/Q=",
+        "lastModified": 1796295578,
+        "narHash": "sha256-giRcNoV3YOhPbj5hryGwR3M0o/A6QttQtDbeqm9S1h8=",
         "ref": "main",
-        "rev": "1632be9fd0b905db482dbb8de1ed42c0bed5e78f",
-        "revCount": 150,
+        "rev": "6a7799bc4a010a76390ac2daafa934e7bf4b2cd0",
+        "revCount": 151,
         "type": "git",
         "url": "ssh://gitea@git.webwave.work/WebWave/photo-archiver.git"
       },
