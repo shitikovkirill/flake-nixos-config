@@ -27,6 +27,12 @@
   # in the AWS S3 target is verified.
   services.photo-archiver = {
     enable = true;
+    # Default (8000) collides with vtb-python's `fastapi run` on this
+    # same host (no explicit --port there, so it takes FastAPI CLI's own
+    # 8000 default) -- nginx.proxyPass below re-derives from this same
+    # option (see photo-archiver's nix/services/nginx.nix), so moving it
+    # here is the only change needed.
+    apiPort = 8010;
     environmentFile = config.sops.templates."photo-archiver.env".path;
     credentialsYaml = config.sops.templates."photo-archiver-credentials.yaml".path;
     sourcesYaml = pkgs.writeText "photo-archiver-sources.yaml" ''
