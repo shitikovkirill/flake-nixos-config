@@ -73,6 +73,10 @@
     sopsFile = ./photo-archiver.yaml;
     key = "aws/secret_access_key";
   };
+  sops.secrets.photo_archiver_telegram_family_bot_token = {
+    sopsFile = ./photo-archiver.yaml;
+    key = "telegram_family/bot_token";
+  };
 
   # Composes the existing "photo_archiver" Postgres password with the
   # local RabbitMQ guest account (same as vtb-python's APP_RABBITMQ
@@ -88,7 +92,7 @@
     '';
   };
 
-  # Composes the four secrets above into the credentials.yaml shape
+  # Composes the five secrets above into the credentials.yaml shape
   # app/services/config.py's load_credentials() expects (one entry per
   # configured source/target id -- see
   # ../../hosts/asus-n56vj/server.nix's sourcesYaml/targetsYaml ids).
@@ -101,6 +105,8 @@
       primary-archive:
         access_key_id: ${config.sops.placeholder.photo_archiver_aws_access_key_id}
         secret_access_key: ${config.sops.placeholder.photo_archiver_aws_secret_access_key}
+      family-photos:
+        bot_token: ${config.sops.placeholder.photo_archiver_telegram_family_bot_token}
     '';
   };
 }

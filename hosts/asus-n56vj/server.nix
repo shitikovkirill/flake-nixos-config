@@ -40,6 +40,9 @@
           backend: folder
           path: /srv/photo-archiver
           cleanup_allowed: true
+        - id: family-photos
+          backend: telegram
+          allowed_user_ids: [6402415460]
     '';
     targetsYaml = pkgs.writeText "photo-archiver-targets.yaml" ''
       targets:
