@@ -21,7 +21,7 @@ in
     rootCredentialsFile = config.sops.secrets.minio_root_credentials.path;
   };
 
-  systemd.services.minio.environment.MINIO_BROWSER_REDIRECT_URL = "https://ui.${domain}/";
+  systemd.services.minio.environment.MINIO_BROWSER_REDIRECT_URL = "http://ui.${domain}/";
 
   # /ssd is mounted with `nofail` (storage.nix), so nothing normally blocks
   # minio.service from starting -- and tmpfiles from creating dataDir --
@@ -34,17 +34,24 @@ in
     "d ${dataDir} 0750 minio minio -"
   ];
 
-  # Same pattern as vault.home/sync.home elsewhere on this host: Caddy with
-  # a self-signed cert, since there's no public DNS for *.home names to get
-  # a real ACME cert against.
+  # Plain HTTP via Caddy -- LAN-only, no public DNS for *.home names to get
+  # a real ACME cert against, and no need for a self-signed one to encrypt
+  # LAN traffic. A self-signed cert is still used on the https:// host below
+  # purely to redirect browsers that default to https over to http.
   services.caddy.virtualHosts = {
-    "${domain}".extraConfig = ''
-      tls internal
+    "http://${domain}".extraConfig = ''
       reverse_proxy 127.0.0.1:9000
     '';
-    "ui.${domain}".extraConfig = ''
+    "https://${domain}".extraConfig = ''
       tls internal
+      redir http://${domain}{uri}
+    '';
+    "http://ui.${domain}".extraConfig = ''
       reverse_proxy 127.0.0.1:9001
+    '';
+    "https://ui.${domain}".extraConfig = ''
+      tls internal
+      redir http://ui.${domain}{uri}
     '';
   };
 

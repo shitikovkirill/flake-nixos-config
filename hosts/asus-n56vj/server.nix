@@ -42,13 +42,16 @@
           bucket: photos
           endpoint_url: http://minio.home
           cleanup_allowed: true
+          enabled: true
         - id: home-pictures
           backend: folder
           path: /srv/photo-archiver
           cleanup_allowed: true
+          enabled: true
         - id: family-photos
           backend: telegram
           allowed_user_ids: [6402415460]
+          enabled: true
     '';
     targetsYaml = pkgs.writeText "photo-archiver-targets.yaml" ''
       targets:
