@@ -23,6 +23,13 @@ in
 
   systemd.services.minio.environment.MINIO_BROWSER_REDIRECT_URL = "https://ui.${domain}/";
 
+  # /ssd is mounted with `nofail` (storage.nix), so nothing normally blocks
+  # minio.service from starting -- and tmpfiles from creating dataDir --
+  # before the real disk is mounted over /ssd. That race is what produces
+  # the "file access denied" FATAL on boot: minio ends up pointed at a
+  # directory created on the wrong filesystem.
+  systemd.services.minio.unitConfig.RequiresMountsFor = [ dataDir ];
+
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0750 minio minio -"
   ];
