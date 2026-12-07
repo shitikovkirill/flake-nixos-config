@@ -383,11 +383,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1796590320,
-        "narHash": "sha256-6Ws3zHshRNhCoMXwIxUmK6HwsbrM/YQlJS8R34eKfTE=",
+        "lastModified": 1796619945,
+        "narHash": "sha256-KwfVIBEV7AwHWEZi0vF8/EPEeG4x9dfek5X+xx1lqLY=",
         "ref": "main",
-        "rev": "839b4aac8b0406398e1cd02a6312404bbf18d99d",
-        "revCount": 222,
+        "rev": "8c9851e07231086ea218614ca7f62988378a870b",
+        "revCount": 223,
         "type": "git",
         "url": "ssh://gitea@git.webwave.work/TelegramBot/vtb-python.git"
       },
