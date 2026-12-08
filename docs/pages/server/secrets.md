@@ -43,7 +43,7 @@ Run on the host whose SSH host key is a recipient in `.sops.yaml`
 ```sh
 sudo sh -c '
   export SOPS_AGE_KEY="$(nix run nixpkgs#ssh-to-age -- -private-key -i /etc/ssh/ssh_host_ed25519_key)"
-  nix run nixpkgs#sops -- secrets/pg.yaml
+  nix run nixpkgs#sops -- secrets/rpi4/minio.env
 '
 ```
 

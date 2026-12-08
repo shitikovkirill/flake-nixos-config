@@ -65,6 +65,14 @@
     sopsFile = ./photo-archiver.yaml;
     key = "minio/secret_access_key";
   };
+  sops.secrets.minio_rpi4_access_key_id = {
+    sopsFile = ./photo-archiver.yaml;
+    key = "minio_rpi4/access_key_id";
+  };
+  sops.secrets.minio_rpi4_secret_access_key = {
+    sopsFile = ./photo-archiver.yaml;
+    key = "minio_rpi4/secret_access_key";
+  };
   sops.secrets.photo_archiver_aws_access_key_id = {
     sopsFile = ./photo-archiver.yaml;
     key = "aws/access_key_id";
@@ -92,7 +100,7 @@
     '';
   };
 
-  # Composes the five secrets above into the credentials.yaml shape
+  # Composes the seven secrets above into the credentials.yaml shape
   # app/services/config.py's load_credentials() expects (one entry per
   # configured source/target id -- see
   # ../../hosts/asus-n56vj/server.nix's sourcesYaml/targetsYaml ids).
@@ -102,6 +110,9 @@
       minio-photos:
         access_key_id: ${config.sops.placeholder.minio_photos_access_key_id}
         secret_access_key: ${config.sops.placeholder.minio_photos_secret_access_key}
+      minio-rpi4:
+        access_key_id: ${config.sops.placeholder.minio_rpi4_access_key_id}
+        secret_access_key: ${config.sops.placeholder.minio_rpi4_secret_access_key}
       primary-archive:
         access_key_id: ${config.sops.placeholder.photo_archiver_aws_access_key_id}
         secret_access_key: ${config.sops.placeholder.photo_archiver_aws_secret_access_key}
