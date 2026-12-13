@@ -94,6 +94,8 @@ in
       dataDir = [ cfg.dataDir ];
     };
 
+    environment.systemPackages = [ pkgs.minio-client ];
+
     # Create minio data directory
     systemd.tmpfiles.rules = [
       "d ${cfg.dataDir} 0755 minio minio -"

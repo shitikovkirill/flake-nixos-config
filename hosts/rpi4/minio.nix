@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 let
   domain = "minio-rp.home";
   dataDir = "/ssd/minio/data";
@@ -22,6 +22,8 @@ in
   };
 
   systemd.services.minio.environment.MINIO_BROWSER_REDIRECT_URL = "http://ui.${domain}/";
+
+  environment.systemPackages = [ pkgs.minio-client ];
 
   # /ssd is mounted with `nofail` (storage.nix), so nothing normally blocks
   # minio.service from starting -- and tmpfiles from creating dataDir --
