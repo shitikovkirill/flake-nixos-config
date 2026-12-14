@@ -371,3 +371,163 @@ credentials, then restart both agents:
 sudo cat /root/.aws/credentials
 sudo systemctl restart amazon-ssm-agent ecs-agent
 ```
+
+### Service can't place a task on the instance
+
+The instance registers fine and shows up `ACTIVE`, but the service event
+log says:
+
+```
+service <name> was unable to place a task because no container instance met all of
+its requirements. The closest matching container-instance <id> is missing an
+attribute required by your task.
+```
+
+ECS matches a task definition's `requiresAttributes` against the
+attributes the agent advertised when it registered. Diff the two to see
+exactly which one is missing:
+
+```bash
+TD=$(aws ecs describe-services --region <region> --cluster <cluster> \
+      --services <service> --query 'services[0].taskDefinition' --output text)
+
+aws ecs describe-task-definition --region <region> --task-definition "$TD" \
+  --query 'taskDefinition.requiresAttributes[].name' --output text | tr '\t' '\n' | sort > /tmp/req
+aws ecs describe-container-instances --region <region> --cluster <cluster> \
+  --container-instances <container-instance-id> \
+  --query 'containerInstances[0].attributes[].name' --output text | tr '\t' '\n' | sort > /tmp/have
+
+comm -23 /tmp/req /tmp/have
+```
+
+The agent gates most attributes behind environment variables, so a bare
+agent advertises much less than the ECS-optimized AMI's does — on the AMI
+it's `ecs-init`, not the agent, that turns these on. This module enables
+the ones real task definitions need:
+
+| Attribute | Variable |
+|---|---|
+| `com.amazonaws.ecs.capability.logging-driver.awslogs` | `ECS_AVAILABLE_LOGGING_DRIVERS` (default `["json-file","none"]`) |
+| `ecs.capability.execution-role-awslogs` | `ECS_ENABLE_AWSLOGS_EXECUTIONROLE_OVERRIDE` — a *separate* flag from the driver above; a task with both `executionRoleArn` and `awslogs` needs the two |
+| `com.amazonaws.ecs.capability.task-iam-role` | `ECS_ENABLE_TASK_IAM_ROLE` |
+| `com.amazonaws.ecs.capability.task-iam-role-network-host` | `ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST` (the `networkMode: host` counterpart) |
+
+If `comm` turns up something else, the agent binary itself is the quickest
+index of what knob to look for:
+
+```bash
+grep -ao 'ECS_[A-Z0-9_]*' "$(readlink -f "$(which agent 2>/dev/null)")" | sort -u
+# or, against the store path from `systemctl cat ecs-agent`:
+grep -ao 'ECS_[A-Z0-9_]*' /nix/store/<hash>-amazon-ecs-agent-*/bin/agent | sort -u
+```
+
+#### Worked example
+
+Diagnosing `EDUP-ExternalCeleryBooksService...` on `asus-n580vn`, which
+wouldn't start a single task on a freshly registered instance. Note the
+`--profile`: the diff is read with your own AWS credentials, from wherever
+the CDK app lives — not from the host, which only ever holds the instance
+role's temporary credentials.
+
+```console
+$ TD=arn:aws:ecs:eu-central-1:<account>:task-definition/EDUPExternalCeleryBooksTaskDef78461DD4:3
+$ CLUSTER=EDUP-EDUPCluster1A47ED1C-EPVTbhXA48BW
+
+$ aws ecs describe-task-definition --region eu-central-1 --task-definition "$TD" \
+    --query 'taskDefinition.requiresAttributes[].name' --output text --profile egors \
+    | tr '\t' '\n' | sort > /tmp/req
+$ aws ecs describe-container-instances --region eu-central-1 --cluster $CLUSTER \
+    --container-instances ba0d6eb52bd447e7a6e47a76f74a2be2 \
+    --query 'containerInstances[0].attributes[].name' --output text --profile egors \
+    | tr '\t' '\n' | sort > /tmp/have
+
+$ comm -23 /tmp/req /tmp/have
+com.amazonaws.ecs.capability.logging-driver.awslogs
+com.amazonaws.ecs.capability.task-iam-role
+com.amazonaws.ecs.capability.task-iam-role-network-host
+ecs.capability.execution-role-awslogs
+```
+
+Before touching the host, rule out the task definition — if it asks for
+something EXTERNAL can't do, no amount of agent configuration will help:
+
+```console
+$ aws ecs describe-task-definition --region eu-central-1 --task-definition "$TD" \
+    --query '{network:taskDefinition.networkMode, compat:taskDefinition.requiresCompatibilities, logs:taskDefinition.containerDefinitions[].logConfiguration.logDriver}' \
+    --profile egors
+{
+    "network": "host",
+    "compat": [
+        "EXTERNAL"
+    ],
+    "logs": [
+        "awslogs"
+    ]
+}
+```
+
+`host` + `EXTERNAL` are both fine, so all four attributes were the host's
+to fix — they map one-to-one onto the variables in the table above. After
+adding the first three and restarting the agent, the diff came back with
+one line left:
+
+```console
+$ comm -23 /tmp/req /tmp/have
+ecs.capability.execution-role-awslogs
+```
+
+That's the trap worth remembering: enabling the `awslogs` *driver* is not
+what advertises `execution-role-awslogs`. It's gated on its own flag,
+`ECS_ENABLE_AWSLOGS_EXECUTIONROLE_OVERRIDE`, which the grep-the-binary
+trick above surfaces in seconds. With it set, the diff came back empty and
+the service placed its task without any further prodding — ECS retries
+placement on its own.
+
+Re-generate `/tmp/have` after every agent restart; `/tmp/req` only changes
+when the task definition does.
+
+Attributes are only re-sent when the agent registers, so after a rebuild
+the instance keeps advertising the old set until `ecs-agent` restarts:
+
+```bash
+sudo systemctl restart ecs-agent
+```
+
+The container instance ID stays the same (the state in `/var/lib/ecs/data`
+is reused), so this doesn't orphan an instance in the cluster.
+
+Some missing attributes can't be fixed from the host at all, because the
+EXTERNAL launch type genuinely doesn't support the feature — the task
+definition has to change instead:
+
+| Attribute | Means |
+|---|---|
+| `ecs.capability.task-eni` | task definition uses `awsvpc`; ECS Anywhere supports only `bridge`/`host`/`none` |
+| `ecs.capability.docker-plugin.local`, `...efsAuth` | EFS volumes, unavailable on external instances |
+| `ecs.capability.service-connect-v1` | Service Connect, unavailable on external instances |
+
+#### Task IAM roles need the credentials proxy, not just the attribute
+
+`ECS_ENABLE_TASK_IAM_ROLE` makes the agent *advertise* the capability, but
+the mechanism behind it is a credentials endpoint the agent serves on
+`127.0.0.1:51679` which containers reach at the link-local address
+`169.254.170.2:80`. On the ECS-optimized AMI, `ecs-init` installs the
+`iptables` rules that connect the two; nixpkgs' `services.ecs-agent` is the
+bare agent with no equivalent, so this module installs them itself as an
+`ExecStartPre` on `ecs-agent.service` (plus `net.ipv4.conf.all.route_localnet`,
+which is what makes a DNAT to a loopback address routable for packets
+coming off the docker bridge).
+
+Symptom if they're missing: placement succeeds, then the application fails
+at runtime on AWS API calls, or hangs trying to reach `169.254.170.2`.
+Verify on the host:
+
+```bash
+sudo iptables -t nat -L PREROUTING -n | grep 169.254.170.2
+sudo iptables -t nat -L OUTPUT -n | grep 169.254.170.2
+curl -s http://127.0.0.1:51679/v1/metadata   # agent introspection, should answer
+```
+
+Note that `bridge`-mode tasks additionally need the host firewall to accept
+traffic from the docker bridge to port 51679; `host`-mode tasks take the
+`OUTPUT`/loopback path and are unaffected.
