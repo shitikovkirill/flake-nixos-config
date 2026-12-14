@@ -146,6 +146,12 @@
           ./hosts/asus-n580vn/storage.nix
           ./hosts/asus-n580vn/server.nix
 
+          # Docker daemon (TLS remote API on 2376, data-root driven by
+          # services.dockerHost.home — set to the data HDD in common.nix).
+          # Without this, docker comes up only as an implicit dependency of
+          # ecs-agent, on the default /var/lib/docker.
+          ./profiles/server-plain.nix
+
           # ECS Anywhere — registers this host as an external ECS container
           # instance; toggled via services.ecsAnywhere.enable in server.nix.
           ./server/ecs-anywhere

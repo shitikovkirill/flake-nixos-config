@@ -2,12 +2,12 @@
 # first boot, entirely outside the Nix store (private keys must never land
 # in /nix/store, which is world-readable) and owned by the docker service
 # user. Re-running is a no-op once ca.pem exists. Copy client-cert.pem,
-# client-key.pem and ca.pem from /home/docker/certs/ to whatever machine
-# you want to control this daemon from.
+# client-key.pem and ca.pem from <services.dockerHost.home>/certs/ to
+# whatever machine you want to control this daemon from.
 { config, pkgs, ... }:
 
 let
-  certDir = "/home/docker/certs";
+  certDir = "${config.services.dockerHost.home}/certs";
 in
 {
   systemd.services.docker-tls-certs = {
