@@ -2,9 +2,10 @@
 { config, pkgs, ... }:
 
 {
-  imports = [ ./lid-switch.nix ];
-
-  services.openssh.enable = true;
+  imports = [
+    ../../server/lid-switch.nix
+    ../../server/openssh.nix
+  ];
 
   # vtb-python Telegram bot - app/worker/local Bot API server as systemd
   # services. Secrets (TELEGRAM_*/APP_DB/APP_RABBITMQ, reusing the existing

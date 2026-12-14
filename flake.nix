@@ -135,6 +135,21 @@
         ];
       };
 
+      nixosConfigurations.asus-n580vn-server = nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = { inherit inputs; };
+        modules = sharedModules ++ [
+          ./hosts/asus-n580vn/hardware-configuration.nix
+          ./hosts/asus-n580vn/common.nix
+          ./hosts/asus-n580vn/profiles.nix
+          ./hosts/asus-n580vn/server.nix
+
+          # VS Code Remote-SSH server support — useful for a headless box
+          # you connect to remotely, not enabled by default in profiles/.
+          ./development/common/ide/server
+        ];
+      };
+
       nixosConfigurations.rpi4 = nixpkgs.lib.nixosSystem {
         system = rpiSystem;
         specialArgs = { inherit inputs; };
