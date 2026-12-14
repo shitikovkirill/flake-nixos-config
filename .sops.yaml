@@ -1,6 +1,10 @@
 keys:
   - &host_asus_n56vj age1cf47nkefccqmeqc8k0x7pgfytdf49qfqlxrkl8skuv5paqdkpuascu8vf6
   - &host_rpi4 age1qqa85waulxcslhq9gc9p76e65cwys4cf7tdsly7lhhyeccqrk3ss2mu5yr
+  # Derived from /etc/ssh/ssh_host_ed25519_key.pub with ssh-to-age; the host
+  # decrypts with the matching private host key, which sops-nix picks up
+  # automatically.
+  - &host_asus_n580vn age13avwnvl8y42y47usafl39znax0h5p8ahjt634munnce4cjyu5gcq89djaf
   - &user_kirill age1v3qjltwck6dsuhueavqzrquemskpkcc4fe7vtca7xgu45u9w7s3smc5853
 
 creation_rules:
@@ -14,4 +18,9 @@ creation_rules:
     key_groups:
       - age:
           - *host_asus_n56vj
+          - *user_kirill
+  - path_regex: ^secrets/asus-n580vn/.*\.(env|yaml)$
+    key_groups:
+      - age:
+          - *host_asus_n580vn
           - *user_kirill

@@ -146,6 +146,13 @@
           ./hosts/asus-n580vn/storage.nix
           ./hosts/asus-n580vn/server.nix
 
+          # MinIO on minio-big.home, objects on the 1 TB data HDD. Root
+          # credentials come from sops, so the secrets module has to come
+          # along with it.
+          ./hosts/asus-n580vn/minio.nix
+          sops-nix.nixosModules.sops
+          ./secrets/asus-n580vn/minio.nix
+
           # Docker daemon (TLS remote API on 2376, data-root driven by
           # services.dockerHost.home — set to the data HDD in common.nix).
           # Without this, docker comes up only as an implicit dependency of

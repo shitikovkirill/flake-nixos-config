@@ -11,9 +11,7 @@ let
   proxy_pass = "http://127.0.0.1${config.services.minio.listenAddress}";
   proxy_pass_console = "http://127.0.0.1${config.services.minio.consoleAddress}";
 
-  env = pkgs.writeText "minio-env" "MINIO_BROWSER_REDIRECT_URL=${
-    if cfg.https then "https" else "http"
-  }://ui.${cfg.domain}/";
+  scheme = if cfg.https then "https" else "http";
 in
 {
 
@@ -47,6 +45,21 @@ in
         default = "/var/lib/minio/data";
         example = "/mnt/storage/minio/data";
         description = "Directory for MinIO object storage data.";
+      };
+
+      rootCredentialsFile = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        example = "/run/secrets/minio_root_credentials";
+        description = ''
+          EnvironmentFile holding MINIO_ROOT_USER and MINIO_ROOT_PASSWORD,
+          kept outside the world-readable nix store — e.g. a sops-nix secret
+          under /run/secrets.
+
+          Left null, MinIO falls back to its built-in minioadmin:minioadmin
+          credentials, which is only acceptable for a LAN-only instance
+          nobody else can reach.
+        '';
       };
     };
   };
@@ -90,9 +103,15 @@ in
 
     services.minio = {
       enable = true;
-      rootCredentialsFile = env;
+      rootCredentialsFile = cfg.rootCredentialsFile;
       dataDir = [ cfg.dataDir ];
     };
+
+    # Set as a plain unit environment rather than folded into
+    # rootCredentialsFile: that option is passed to systemd as
+    # EnvironmentFile=, so a real credentials file would otherwise have to
+    # carry this unrelated setting too.
+    systemd.services.minio.environment.MINIO_BROWSER_REDIRECT_URL = "${scheme}://ui.${cfg.domain}/";
 
     environment.systemPackages = [ pkgs.minio-client ];
 
