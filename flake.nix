@@ -129,6 +129,7 @@
           ./hosts/asus-n580vn/hardware-configuration.nix
           ./hosts/asus-n580vn/common.nix
           ./hosts/asus-n580vn/profiles.nix
+          ./hosts/asus-n580vn/storage.nix
           ./profiles/server-plain.nix
           ./hosts/asus-n580vn/desktop.nix
           ./desktop
@@ -142,6 +143,7 @@
           ./hosts/asus-n580vn/hardware-configuration.nix
           ./hosts/asus-n580vn/common.nix
           ./hosts/asus-n580vn/profiles.nix
+          ./hosts/asus-n580vn/storage.nix
           ./hosts/asus-n580vn/server.nix
 
           # VS Code Remote-SSH server support — useful for a headless box
