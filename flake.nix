@@ -146,6 +146,10 @@
           ./hosts/asus-n580vn/storage.nix
           ./hosts/asus-n580vn/server.nix
 
+          # ECS Anywhere — registers this host as an external ECS container
+          # instance; toggled via services.ecsAnywhere.enable in server.nix.
+          ./server/ecs-anywhere
+
           # VS Code Remote-SSH server support — useful for a headless box
           # you connect to remotely, not enabled by default in profiles/.
           ./development/common/ide/server

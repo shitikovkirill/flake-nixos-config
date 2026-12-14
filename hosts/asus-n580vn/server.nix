@@ -6,4 +6,10 @@
     ../../server/lid-switch.nix
     ../../server/openssh.nix
   ];
+
+  services.ecsAnywhere = {
+    enable = true;
+    cluster = "EDUP-EDUPCluster1A47ED1C-EPVTbhXA48BW";
+    region = "eu-central-1";
+  };
 }
