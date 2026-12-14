@@ -143,7 +143,8 @@ carried forward as-is; be aware of what it does before relying on it.
 via the
 [`nixos-vscode-server`](https://github.com/nix-community/nixos-vscode-server)
 community module. It's not part of any profile — it's added directly in
-`flake.nix` on hosts that need it (currently `asus-n56vj-server`).
+`flake.nix` on hosts that need it (currently `asus-n56vj-server` and
+`asus-n580vn-server`).
 
 Once enabled, if the remote server needs a manual restart/fix:
 
@@ -184,7 +185,7 @@ sudo nixos-rebuild switch --flake .#<host>
 ```
 
 Current `<host>` values: `asus-n56vj-desktop`, `asus-n56vj-server`,
-`asus-n580vn-desktop`.
+`asus-n580vn-desktop`, `asus-n580vn-server`.
 
 ## Troubleshooting
 

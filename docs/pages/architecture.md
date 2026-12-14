@@ -14,7 +14,7 @@ flake-nixos-config is a declarative NixOS system configuration that combines:
 flake-nixos-config/
 ├── hosts/                       # Per-machine config (hardware, networking, storage)
 │   ├── asus-n56vj/                 # hardware-configuration.nix + common/desktop/server.nix
-│   ├── asus-n580vn/                # hardware-configuration.nix + common/desktop.nix
+│   ├── asus-n580vn/                # hardware-configuration.nix + common/desktop/server.nix
 │   └── rpi4/                       # hardware-configuration.nix + common.nix + storage.nix
 ├── profiles/                    # Reusable configs across hosts (tools, services, dev)
 │   │                             # Named, opt-in package sets — each host lists
@@ -117,6 +117,7 @@ combination:
 | `asus-n56vj-desktop` | asus-n56vj | GUI workstation | `hosts/asus-n56vj/profiles.nix` | — |
 | `asus-n56vj-server` | asus-n56vj | Headless docker/k3s box | `hosts/asus-n56vj/profiles.nix` | `server-kube` + `server-plain` + VS Code server |
 | `asus-n580vn-desktop` | asus-n580vn | GUI workstation | `hosts/asus-n580vn/profiles.nix` | `server-plain` |
+| `asus-n580vn-server` | asus-n580vn | Headless box | `hosts/asus-n580vn/profiles.nix` | VS Code server |
 
 `asus-n56vj` runs two roles on the same hardware from the same repo,
 without either role's modules active in the other — both roles share the
