@@ -12,6 +12,17 @@ let
   proxy_pass_console = "http://127.0.0.1${config.services.minio.consoleAddress}";
 
   scheme = if cfg.https then "https" else "http";
+
+  # Object storage: nginx must not second-guess the body size. Applied
+  # per-vhost rather than through services.nginx.clientMaxBodySize so the 10m
+  # default still protects anything else sharing this nginx. Minio enforces its
+  # own limits (5 GiB per PUT) behind it.
+  clientMaxBodySize = "client_max_body_size 0;";
+
+  debugHeaders = optionalString cfg.debug ''
+    add_header X-Debug-Upstream $upstream_status always;
+    add_header X-Debug-Backend $upstream_addr always;
+  '';
 in
 {
 
@@ -30,6 +41,19 @@ in
         type = types.bool;
         description = ''
           Enable https.
+        '';
+      };
+
+      debug = mkOption {
+        default = false;
+        type = types.bool;
+        description = ''
+          Add X-Debug-Upstream and X-Debug-Backend response headers to the
+          nginx vhosts, carrying `$upstream_status` and `$upstream_addr` so a
+          failing nginx -> minio hop can be read straight off the response.
+
+          Off by default: the headers go to every client and spell out the
+          internal upstream address.
         '';
       };
 
@@ -74,27 +98,38 @@ in
       enable = true;
       recommendedGzipSettings = true;
 
+      # Needed for `proxy_set_header Host $host;` above all else: the console
+      # checks the websocket Origin against the request Host (gorilla
+      # Upgrader.CheckOrigin), and nginx's default `Host: $proxy_host` makes
+      # that 127.0.0.1:9001 while the browser sends
+      # Origin: http://ui.${cfg.domain} -- so /ws/objectManager answers 403 and
+      # the object browser reconnect-loops. The X-Forwarded-* headers that come
+      # with this also give minio the real client IP instead of 127.0.0.1.
+      recommendedProxySettings = true;
+
       virtualHosts = {
         "${cfg.domain}" = {
           enableACME = cfg.https;
           forceSSL = cfg.https;
+          extraConfig = clientMaxBodySize;
           locations = {
             "/" = {
               proxyPass = proxy_pass;
+              extraConfig = debugHeaders;
             };
           };
         };
         "ui.${cfg.domain}" = {
           enableACME = cfg.https;
           forceSSL = cfg.https;
+          # The console's object browser uploads through this vhost, so it
+          # needs the same body-size exemption as the S3 API above.
+          extraConfig = clientMaxBodySize;
           locations = {
             "/" = {
               proxyPass = proxy_pass_console;
               proxyWebsockets = true;
-              extraConfig = ''
-                add_header X-Debug-Upstream $upstream_status always;
-                add_header X-Debug-Backend $upstream_addr always;
-              '';
+              extraConfig = debugHeaders;
             };
           };
         };
