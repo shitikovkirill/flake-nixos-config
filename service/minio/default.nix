@@ -17,7 +17,26 @@ let
   # per-vhost rather than through services.nginx.clientMaxBodySize so the 10m
   # default still protects anything else sharing this nginx. Minio enforces its
   # own limits (5 GiB per PUT) behind it.
+  #
+  # Note this only covers the vhost's own server block -- with https = true,
+  # forceSSL makes nixpkgs emit a second server block for the :80 -> :443
+  # redirect that takes no extraConfig, and nginx checks Content-Length before
+  # running the `return 301`. A >10m upload aimed at plain http would get a 413
+  # instead of the redirect; one aimed at https, as any client configured for
+  # an https endpoint does, is unaffected.
   clientMaxBodySize = "client_max_body_size 0;";
+
+  # The cap above is only half the job: nginx buffers request bodies by default,
+  # so it would spool an entire upload to disk before opening a connection to
+  # minio -- and its temp paths are under /tmp, which is the root filesystem
+  # here, not the data disk the objects are headed for. That spooling happens
+  # before any S3 authentication, so unauthenticated PUTs could fill the root
+  # filesystem. proxy_buffering covers the same thing in the response
+  # direction, where large GETs otherwise spool up to proxy_max_temp_file_size.
+  unbuffered = ''
+    proxy_request_buffering off;
+    proxy_buffering off;
+  '';
 
   debugHeaders = optionalString cfg.debug ''
     add_header X-Debug-Upstream $upstream_status always;
@@ -98,15 +117,6 @@ in
       enable = true;
       recommendedGzipSettings = true;
 
-      # Needed for `proxy_set_header Host $host;` above all else: the console
-      # checks the websocket Origin against the request Host (gorilla
-      # Upgrader.CheckOrigin), and nginx's default `Host: $proxy_host` makes
-      # that 127.0.0.1:9001 while the browser sends
-      # Origin: http://ui.${cfg.domain} -- so /ws/objectManager answers 403 and
-      # the object browser reconnect-loops. The X-Forwarded-* headers that come
-      # with this also give minio the real client IP instead of 127.0.0.1.
-      recommendedProxySettings = true;
-
       virtualHosts = {
         "${cfg.domain}" = {
           enableACME = cfg.https;
@@ -115,7 +125,22 @@ in
           locations = {
             "/" = {
               proxyPass = proxy_pass;
-              extraConfig = debugHeaders;
+              # Scoped to this location rather than set on services.nginx so
+              # hosts that serve other vhosts from the same nginx -- asus-n56vj
+              # has photo-archiver, rabbitmq, mailpit and the registry on it --
+              # don't silently get their proxy headers rewritten by this module.
+              # Wanted here mainly for `proxy_set_header Host $host;`: see the
+              # console vhost below.
+              recommendedProxySettings = true;
+              # proxy_http_version 1.1 is what lets an unbuffered body go
+              # upstream chunked. The console location gets it from
+              # proxyWebsockets; this one has to ask.
+              extraConfig =
+                unbuffered
+                + ''
+                  proxy_http_version 1.1;
+                ''
+                + debugHeaders;
             };
           };
         };
@@ -129,7 +154,16 @@ in
             "/" = {
               proxyPass = proxy_pass_console;
               proxyWebsockets = true;
-              extraConfig = debugHeaders;
+              # Needed for `proxy_set_header Host $host;` above all else: the
+              # console checks the websocket Origin against the request Host
+              # (gorilla Upgrader.CheckOrigin), and nginx's default
+              # `Host: $proxy_host` makes that 127.0.0.1:<console port> while
+              # the browser sends Origin: http://ui.<domain> -- so
+              # /ws/objectManager answers 403 and the object browser
+              # reconnect-loops. The X-Forwarded-* headers that come with it
+              # also give minio the real client IP instead of 127.0.0.1.
+              recommendedProxySettings = true;
+              extraConfig = unbuffered + debugHeaders;
             };
           };
         };
