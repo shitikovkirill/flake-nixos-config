@@ -4,7 +4,14 @@ let
   hostName = "rpi4";
 in
 {
-  imports = [ ../../system ../../development/nix ];
+  imports = [
+    ../../system
+    ../../development/nix
+    ../../development/common/bash.nix
+    ../../development/common/git
+    ../../development/common/direnv
+    ../../development/common/h
+  ];
   # ---------- Boot ----------
   boot.loader.grub.enable = false;
   boot.loader.generic-extlinux-compatible.enable = true;
