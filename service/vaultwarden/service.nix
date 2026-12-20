@@ -8,9 +8,10 @@ let
   usePostgres = db.backend == "postgresql";
 
   databaseUrl =
-    if hasPrefix "/" db.host
-    then "postgresql://${db.user}@/${db.name}?host=${db.host}"   # Unix socket
-    else "postgresql://${db.user}@${db.host}/${db.name}";        # TCP (no password)
+    if hasPrefix "/" db.host then
+      "postgresql://${db.user}@/${db.name}?host=${db.host}" # Unix socket
+    else
+      "postgresql://${db.user}@${db.host}/${db.name}"; # TCP (no password)
 in
 {
   config = mkIf cfg.enable {

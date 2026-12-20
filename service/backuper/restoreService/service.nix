@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.services.restoreService;
   common = import ../common/default.nix { inherit lib; };
@@ -24,7 +29,14 @@ let
     ${pkgs.coreutils}/bin/chmod 0700 -- "$destination"
 
     exec ${lib.getExe pkgs.duplicity} restore \
-      ${lib.escapeShellArgs (lib.optionals (cfg.time != null) [ "--time" cfg.time ])} \
+      ${
+        lib.escapeShellArgs (
+          lib.optionals (cfg.time != null) [
+            "--time"
+            cfg.time
+          ]
+        )
+      } \
       ${lib.escapeShellArg cfg.target} "$destination"
   '';
 in
@@ -32,12 +44,20 @@ in
   config = lib.mkIf cfg.enable {
     assertions = common.helpers.endpointAssertions "services.restoreService" cfg ++ [
       {
-        assertion = lib.hasPrefix "/" cfg.directory
-          && !(builtins.elem cfg.directory [ "/" "/tmp" "/var" "/var/lib" "/home" ]);
+        assertion =
+          lib.hasPrefix "/" cfg.directory
+          && !(builtins.elem cfg.directory [
+            "/"
+            "/tmp"
+            "/var"
+            "/var/lib"
+            "/home"
+          ]);
         message = "services.restoreService.directory must be a dedicated absolute directory, not a common system root.";
       }
       {
-        assertion = !(lib.hasPrefix "/nix/" cfg.directory)
+        assertion =
+          !(lib.hasPrefix "/nix/" cfg.directory)
           && !(lib.hasPrefix "/proc/" cfg.directory)
           && !(lib.hasPrefix "/sys/" cfg.directory)
           && !(lib.hasPrefix "/dev/" cfg.directory)
@@ -51,7 +71,10 @@ in
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
       # Deliberately no wantedBy or timer: manual execution only.
-      path = [ pkgs.gnupg pkgs.cacert ];
+      path = [
+        pkgs.gnupg
+        pkgs.cacert
+      ];
       serviceConfig = {
         Type = "oneshot";
         User = "root";

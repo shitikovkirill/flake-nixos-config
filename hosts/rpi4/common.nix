@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   hostName = "rpi4";
@@ -42,7 +47,10 @@ in
 
   # ---------- Nix ----------
   nix.settings = {
-    trusted-users = [ "root" "kirill" ];
+    trusted-users = [
+      "root"
+      "kirill"
+    ];
     auto-optimise-store = true;
   };
   nix.gc = {

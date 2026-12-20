@@ -5,7 +5,10 @@
   fileSystems."/srv/data" = {
     device = "/dev/disk/by-uuid/6f613356-04fc-4959-96d6-f623ee9e6c83";
     fsType = "ext4";
-    options = [ "noatime" "nofail" ];
+    options = [
+      "noatime"
+      "nofail"
+    ];
   };
 
   # services.dockerHost.home points at this disk (see ./common.nix), so both

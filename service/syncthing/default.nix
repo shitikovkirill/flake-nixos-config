@@ -1,7 +1,19 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.services.syncthingService;
-  inherit (lib) mkOption mkEnableOption mkPackageOption mkIf mkDefault types;
+  inherit (lib)
+    mkOption
+    mkEnableOption
+    mkPackageOption
+    mkIf
+    mkDefault
+    types
+    ;
 in
 {
   options.services.syncthingService = {
@@ -64,7 +76,10 @@ in
 
     networking.firewall = mkIf cfg.openDefaultPorts {
       allowedTCPPorts = [ 22000 ];
-      allowedUDPPorts = [ 22000 21027 ];
+      allowedUDPPorts = [
+        22000
+        21027
+      ];
     };
 
     # Create the default user/group only when the defaults are used
@@ -100,7 +115,10 @@ in
         STNODEFAULTFOLDER = mkDefault "yes";
       };
 
-      unitConfig.RequiresMountsFor = [ cfg.dataDir cfg.databaseDir ];
+      unitConfig.RequiresMountsFor = [
+        cfg.dataDir
+        cfg.databaseDir
+      ];
 
       serviceConfig = {
         User = cfg.user;

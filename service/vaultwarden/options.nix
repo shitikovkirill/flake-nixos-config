@@ -37,7 +37,10 @@ with lib;
 
     database = {
       backend = mkOption {
-        type = types.enum [ "sqlite" "postgresql" ];
+        type = types.enum [
+          "sqlite"
+          "postgresql"
+        ];
         default = "postgresql";
         description = "Database backend.";
       };
@@ -70,7 +73,10 @@ with lib;
       dependsOn = mkOption {
         type = types.listOf types.str;
         default = [ "postgresql.service" ];
-        example = [ "postgresql.target" "my-db-setup.service" ];
+        example = [
+          "postgresql.target"
+          "my-db-setup.service"
+        ];
         description = "systemd units that must be up before Vaultwarden starts.";
       };
     };
@@ -86,9 +92,19 @@ with lib;
     };
 
     extraConfig = mkOption {
-      type = with types; attrsOf (nullOr (oneOf [ bool int str ]));
+      type =
+        with types;
+        attrsOf (
+          nullOr (oneOf [
+            bool
+            int
+            str
+          ])
+        );
       default = { };
-      example = { SMTP_HOST = "smtp.example.com"; };
+      example = {
+        SMTP_HOST = "smtp.example.com";
+      };
       description = "Additional settings passed to services.vaultwarden.config.";
     };
   };

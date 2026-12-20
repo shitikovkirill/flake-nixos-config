@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.services.backuperService;
   common = import ../common/default.nix { inherit lib; };
@@ -24,11 +29,14 @@ in
         message = "services.backuperService.databases must contain simple PostgreSQL identifiers.";
       }
       {
-        assertion = !cfg.postgresql.enable || !(lib.any (p:
-          p == cfg.postgresql.location
-          || lib.hasPrefix "${p}/" cfg.postgresql.location
-          || lib.hasPrefix "${cfg.postgresql.location}/" p
-        ) cfg.include);
+        assertion =
+          !cfg.postgresql.enable
+          || !(lib.any (
+            p:
+            p == cfg.postgresql.location
+            || lib.hasPrefix "${p}/" cfg.postgresql.location
+            || lib.hasPrefix "${cfg.postgresql.location}/" p
+          ) cfg.include);
         message = "services.backuperService.include must not overlap PostgreSQL dump directory.";
       }
     ];

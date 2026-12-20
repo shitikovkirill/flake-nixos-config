@@ -2,9 +2,9 @@
 
 {
 
-    imports = [
-        ../../service/vaultwarden
-    ];
+  imports = [
+    ../../service/vaultwarden
+  ];
 
   services.vaultwardenService = {
     enable = true;
@@ -16,7 +16,10 @@
     database.backend = "postgresql";
     # Defaults: name/user "vaultwarden", socket /run/postgresql.
     # Set dependsOn to the unit of your DB-creating service, e.g.:
-    database.dependsOn = [ "postgresql.service" "set-user-password-in-db.service" ];
+    database.dependsOn = [
+      "postgresql.service"
+      "set-user-password-in-db.service"
+    ];
   };
 
   services.caddy = {
@@ -30,5 +33,8 @@
     '';
   };
 
-  networking.firewall.allowedTCPPorts = [ 80 443 ];
+  networking.firewall.allowedTCPPorts = [
+    80
+    443
+  ];
 }

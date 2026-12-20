@@ -192,13 +192,12 @@
         ];
       };
 
-      devShells.${system}.default =
-        nixpkgs.legacyPackages.${system}.mkShell {
-          packages = with nixpkgs.legacyPackages.${system}; [
-            sops
-            age
-            ssh-to-age
-          ];
-        };
+      devShells.${system}.default = nixpkgs.legacyPackages.${system}.mkShell {
+        packages = with nixpkgs.legacyPackages.${system}; [
+          sops
+          age
+          ssh-to-age
+        ];
+      };
     };
 }
