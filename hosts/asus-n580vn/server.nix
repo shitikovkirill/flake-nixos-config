@@ -5,6 +5,7 @@
   imports = [
     ../../server/lid-switch.nix
     ../../server/openssh.nix
+    ../../server/laptop-aliases.nix
   ];
 
   services.ecsAnywhere = {
