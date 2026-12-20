@@ -1,4 +1,11 @@
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v3.2.0
+    hooks:
+    -   id: trailing-whitespace
+    -   id: end-of-file-fixer
+    -   id: check-yaml
+    -   id: check-added-large-files
   - repo: local
     hooks:
       - id: nixfmt
@@ -6,3 +13,13 @@ repos:
         entry: nixfmt
         language: system
         files: '\.nix$'
+      - id: markdownlint
+        name: markdownlint
+        entry: markdownlint-cli2
+        language: system
+        files: '\.md$'
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks protect --staged --no-banner -v
+        language: system
+        pass_filenames: false

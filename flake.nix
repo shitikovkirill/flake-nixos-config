@@ -199,6 +199,8 @@
           ssh-to-age
           nixfmt
           pre-commit
+          markdownlint-cli2
+          gitleaks
         ];
       };
     };
