@@ -216,7 +216,13 @@ each gated behind its own `profiles/*.nix`.
 ### System Layer
 - **Users**: declared once in `system/data/users.nix`, turned into real
   `users.users` (+ SSH keys, MOTD) by `system/users/`
-- **Aliases**: `system/aliases.nix`, shared by every host
+- **Aliases**: `system/aliases.nix`, shared by every host. Also defines
+  `bigfiles <extension> <min_lines> [exclude_dir ...]`, a shell function
+  (via `environment.interactiveShellInit`, so it works in bash and zsh)
+  that recursively finds files with a given extension under the current
+  directory whose line count exceeds `min_lines`, printed largest-first,
+  optionally skipping any path containing one of the given directory
+  names — e.g. `bigfiles nix 100 .env node_modules`
 - **Configuration**: `nixpkgs.config.allowUnfree`, `time.timeZone`,
   `nix.settings.experimental-features` — all set once in `system/default.nix`
   rather than per-host
