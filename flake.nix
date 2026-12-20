@@ -197,6 +197,8 @@
           sops
           age
           ssh-to-age
+          nixfmt
+          pre-commit
         ];
       };
     };
