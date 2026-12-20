@@ -95,13 +95,50 @@ in
 
     systemd.services.amazon-ssm-agent.environment.HOME = "/root";
 
+    # $HOME above only gets the agent its *first* set of credentials. Only one
+    # provider in the EXTERNAL chain (envCreds -> rotatingSharedCreds ->
+    # sharedCreds -> ec2rolecreds) ever re-reads the file as SSM rotates it,
+    # and its path is hardcoded to /rotatingcreds/credentials — in AWS's own
+    # setup that's ecs-init bind-mounting /root/.aws into the agent's
+    # container. Running the agent natively there is nothing to create it, the
+    # rotating provider fails, and the chain falls through to `sharedCreds`,
+    # whose credentials report CanExpire=false and so are cached for the
+    # lifetime of the process. The agent then registers fine and dies ~an hour
+    # later with ExpiredTokenException on every call, while systemd still
+    # reports it active. Symlink, not a bind mount: SSM replaces the file by
+    # rename(2), which a mount of the old inode would not survive.
+    systemd.tmpfiles.rules = [
+      "d /rotatingcreds 0700 root root -"
+      "L+ /rotatingcreds/credentials - - - - /root/.aws/credentials"
+    ];
+
     # ecs-agent needs amazon-ssm-agent to have already written the shared
     # credentials file it reads on startup, so it has to come up after SSM
-    # is running, not just after the network.
+    # is running, not just after the network. Docker likewise: the upstream
+    # module turns `virtualisation.docker.enable` on but only orders itself
+    # after network.target, so on a cold boot the agent can start before the
+    # daemon it needs is listening.
     systemd.services.ecs-agent = {
-      after = [ "amazon-ssm-agent.service" ];
-      wants = [ "amazon-ssm-agent.service" ];
-      serviceConfig.ExecStartPre = credentialsProxyRules;
+      after = [
+        "amazon-ssm-agent.service"
+        "docker.service"
+      ];
+      wants = [
+        "amazon-ssm-agent.service"
+        "docker.service"
+      ];
+      serviceConfig = {
+        ExecStartPre = credentialsProxyRules;
+        # The upstream module leaves Restart at the default `no`, so anything
+        # that kills the agent — docker not up yet, no credentials file yet,
+        # a crash — takes ECS Anywhere down on this host until someone
+        # notices and restarts it by hand.
+        Restart = "always";
+        # Longer than systemd's 10s default start-limit interval, so a
+        # genuinely broken agent backs off instead of tripping the rate
+        # limiter and giving up for good.
+        RestartSec = "10s";
+      };
     };
 
     # Makes a DNAT to a loopback address routable for packets arriving from

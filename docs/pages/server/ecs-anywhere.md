@@ -37,9 +37,17 @@ When enabled it:
     of registering a brand new instance every time.
   - `HOME = "/root"` — see [Credentials chain errors](#credentials-chain-errors-no-valid-providers-in-chain).
 - Sets `HOME = "/root"` on `amazon-ssm-agent.service` too, for the same reason.
-- Orders `ecs-agent.service` after `amazon-ssm-agent.service`, since
-  `ecs-agent` reads the shared credentials file `amazon-ssm-agent` writes
-  on startup.
+- Symlinks `/rotatingcreds/credentials` → `/root/.aws/credentials` via
+  `systemd.tmpfiles`, which is what keeps the agent's credentials *fresh* —
+  see [Credentials stop refreshing](#credentials-stop-refreshing-expiredtokenexception-about-an-hour-in).
+- Orders `ecs-agent.service` after `amazon-ssm-agent.service` (it reads the
+  shared credentials file SSM writes on startup) and after `docker.service`
+  (the upstream module enables docker but only orders itself after
+  `network.target`, so on a cold boot the agent can start before the daemon
+  it needs is listening).
+- Sets `Restart = "always"` on `ecs-agent.service`; the upstream module
+  leaves it at the default `no`, so any crash takes ECS Anywhere down on the
+  host until someone restarts it by hand.
 - Adds `amazon-ssm-agent` to `environment.systemPackages` so the CLI is on
   `PATH` for the one-time registration step in the runbook below.
 
@@ -371,6 +379,81 @@ credentials, then restart both agents:
 sudo cat /root/.aws/credentials
 sudo systemctl restart amazon-ssm-agent ecs-agent
 ```
+
+#### Credentials stop refreshing (`ExpiredTokenException` about an hour in)
+
+The nastiest failure mode of the two, because everything looks fine at
+first. The agent starts, logs `Registered container instance with cluster!`,
+runs tasks normally — and then, once the credentials SSM handed it expire,
+every single API call starts failing forever:
+
+```
+level=error msg="Could not submit task state change" error="...api error ExpiredTokenException: The security token included in the request is expired"
+level=error msg="Error connecting to TCS" ... msg="Failed to connect to ACS"
+```
+
+`systemctl is-active ecs-agent` still says `active`, `NRestarts=0`, and
+`amazon-ssm-agent`'s own log keeps happily reporting `[CredentialRefresher]
+Credentials ready` every 30 minutes. Nothing crashes, nothing alerts; the
+host just stops being a working container instance.
+
+`HOME = "/root"` is not enough here, because it only gets the agent its
+*first* set of credentials. Of the four providers in the agent's EXTERNAL
+credentials chain (`ecs-agent/credentials/providers/instance_credentials_provider.go`):
+
+```
+envCreds -> rotatingSharedCreds -> sharedCreds -> ec2rolecreds
+```
+
+only `rotatingSharedCreds` re-reads the file as SSM rotates it (every minute,
+`RotatingSharedCredentialsProviderV2`), and its path is **hardcoded** to
+`/rotatingcreds/credentials` (`credentials_filename_linux.go`). AWS's own
+setup satisfies that by having `ecs-init` bind-mount the host's `/root/.aws`
+into the agent's container as `/rotatingcreds`; running the agent natively
+on NixOS there's nothing to create it. The provider fails, the chain falls
+through to `sharedCreds`, and those credentials come back with
+`CanExpire=false` — so `aws.NewCredentialsCache` holds them for the entire
+lifetime of the process and never looks at the file again. Upstream
+documents the trap in a comment on that same chain: *"The
+`SharedCredentialsProvider` takes precedence over the
+`RotatingSharedCredentialsProvider` and this results in the credentials not
+being refreshed."*
+
+The startup line tells you which provider won:
+
+```bash
+journalctl -u ecs-agent | grep "got ECS instance credentials"
+# broken: Successfully got ECS instance credentials from provider: SharedConfigCredentials: /root/.aws/credentials
+# fixed:  Successfully got instance credentials from file /rotatingcreds/credentials.
+```
+
+The module fixes this with a `systemd.tmpfiles` symlink:
+
+```nix
+systemd.tmpfiles.rules = [
+  "d /rotatingcreds 0700 root root -"
+  "L+ /rotatingcreds/credentials - - - - /root/.aws/credentials"
+];
+```
+
+A symlink rather than a bind mount on purpose: SSM replaces the credentials
+file by `rename(2)`, so a mount of the old inode would go stale on the first
+rotation, while a symlink resolves the path afresh each time.
+
+Worth knowing what this looks like downstream, since none of it points at
+credentials on its own: once the instance credentials are dead the agent
+loses ACS, the task-role credentials it serves on `169.254.170.2` stop
+refreshing too, and the containers themselves start dying — for boto3,
+
+```
+RuntimeError: Credentials were refreshed, but the refreshed credentials are still expired.
+```
+
+Then, because the agent also can't call `SubmitTaskStateChange`, ECS never
+learns those tasks stopped (`Blocking cleanup until the task has been
+reported stopped`), keeps them as `RUNNING`, and the service never replaces
+them. So the visible symptom is a service with no running tasks that refuses
+to start new ones, on an instance the console still shows as `ACTIVE`.
 
 ### Service can't place a task on the instance
 
